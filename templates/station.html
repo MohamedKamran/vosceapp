@@ -1,0 +1,470 @@
+{% extends "base.html" %}
+
+{% block title %}{{ station.title }} - vOSCE Examination{% endblock %}
+
+{% block extra_css %}
+<style>
+    .station-container {
+        max-width: 1400px;
+    }
+    
+    .video-segment {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+    
+    .resource-item {
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .resource-item:hover {
+        border-color: #3498db;
+        background: #e3f2fd;
+    }
+    
+    .interaction-prompt {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+    }
+    
+    .countdown-timer {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        z-index: 1000;
+    }
+    
+    .progress-container {
+        position: sticky;
+        top: 20px;
+        z-index: 100;
+    }
+    
+    @media (max-width: 768px) {
+        .station-container {
+            margin: 0;
+            padding: 10px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="station-container">
+    <!-- Station Header -->
+    <div class="card mb-4 border-primary">
+        <div class="card-header bg-primary text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-0">
+                        <i class="fas fa-hospital me-2"></i>
+                        {{ station.title }}
+                    </h4>
+                    <small>Station {{ station.station_order }} • {{ station.duration_minutes }} minutes</small>
+                </div>
+                <div class="countdown-timer">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body text-center p-2">
+                            <small>Time Remaining</small>
+                            <div class="timer" id="stationTimer">15:00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <h6>Clinical Case Summary</h6>
+                    <p class="mb-2">{{ station.case_summary }}</p>
+                </div>
+                <div class="col-md-4">
+                    <h6>Patient Profile</h6>
+                    <p class="mb-1"><strong>Demographics:</strong> {{ station.patient_profile }}</p>
+                    <p class="mb-0"><strong>Condition:</strong> {{ station.clinical_condition }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Content Area -->
+        <div class="col-lg-8">
+            <!-- Introduction Video -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-video me-2"></i>
+                        Introduction - Virtual Instructor
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="video-container">
+                        <video id="introVideo" controls class="w-100">
+                            <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                    </div>
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Instructions:</strong> Please watch this introduction carefully before proceeding with the examination. The virtual instructor will explain the objectives and expected tasks.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Patient Interaction Videos -->
+            {% for video in videos %}
+            <div class="video-segment">
+                <h6>
+                    <i class="fas fa-user-injured me-2"></i>
+                    {{ video.title }}
+                </h6>
+                <div class="video-container">
+                    <video id="video{{ video.id }}" controls class="w-100" data-video-id="{{ video.id }}">
+                        <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Interactive Response Areas -->
+            {% for interaction in interactions %}
+            <div class="interaction-area mt-4" id="interaction{{ interaction.id }}">
+                <div class="interaction-prompt">
+                    <h6 class="mb-3">
+                        <i class="fas fa-comment-medical me-2"></i>
+                        Interaction {{ loop.index }}: {{ interaction.prompt_text }}
+                    </h6>
+                    
+                    {% if interaction.interaction_type == 'video_response' %}
+                    <div class="bg-white text-dark rounded p-3">
+                        <label class="form-label">Record your video response:</label>
+                        <div class="text-center">
+                            <button class="btn btn-danger btn-lg" id="recordBtn{{ interaction.id }}">
+                                <i class="fas fa-video me-2"></i>Start Recording
+                            </button>
+                            <div class="mt-3">
+                                <video id="recording{{ interaction.id }}" class="w-50" style="display:none;"></video>
+                            </div>
+                        </div>
+                        <div class="form-text">You have {{ interaction.max_response_time }} seconds to respond</div>
+                    </div>
+                    
+                    {% elif interaction.interaction_type == 'audio_response' %}
+                    <div class="bg-white text-dark rounded p-3">
+                        <label class="form-label">Record your audio response:</label>
+                        <div class="text-center">
+                            <button class="btn btn-info btn-lg" id="audioBtn{{ interaction.id }}">
+                                <i class="fas fa-microphone me-2"></i>Start Recording
+                            </button>
+                            <div class="mt-3">
+                                <audio id="audioRecording{{ interaction.id }}" controls class="w-50" style="display:none;"></audio>
+                            </div>
+                        </div>
+                        <div class="form-text">You have {{ interaction.max_response_time }} seconds to respond</div>
+                    </div>
+                    
+                    {% elif interaction.interaction_type == 'text_response' %}
+                    <div class="bg-white text-dark rounded p-3">
+                        <label class="form-label">Type your response:</label>
+                        <textarea class="form-control response-input" id="textResponse{{ interaction.id }}" rows="4" 
+                                  placeholder="Please provide your detailed response here..."></textarea>
+                        <div class="form-text">You have {{ interaction.max_response_time }} seconds to respond</div>
+                    </div>
+                    
+                    {% elif interaction.interaction_type == 'multiple_choice' %}
+                    <div class="bg-white text-dark rounded p-3">
+                        <label class="form-label">Select the best option:</label>
+                        <div class="list-group">
+                            {% for option in interaction.options %}
+                            <div class="list-group-item">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="mcq{{ interaction.id }}" 
+                                           id="option{{ option.id }}" value="{{ option.id }}">
+                                    <label class="form-check-label" for="option{{ option.id }}">
+                                        {{ option.option_text }}
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="text-center mt-3">
+                        <button class="btn btn-light" onclick="submitInteraction({{ interaction.id }}, '{{ interaction.interaction_type }}')">
+                            <i class="fas fa-paper-plane me-2"></i>Submit Response
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Progress Tracking -->
+            <div class="card progress-container mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-tasks me-2"></i>
+                        Progress
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="progress mb-3" style="height: 25px;">
+                        <div class="progress-bar bg-primary" role="progressbar" 
+                             style="width: 0%;" id="progressBar">0%</div>
+                    </div>
+                    <small class="text-muted">
+                        <i class="fas fa-check-circle text-success me-1"></i>
+                        Introduction: Complete
+                    </small><br>
+                    {% for video in videos %}
+                    <small class="text-muted" id="videoProgress{{ video.id }}">
+                        <i class="fas fa-circle text-secondary me-1"></i>
+                        {{ video.title }}: Pending
+                    </small><br>
+                    {% endfor %}
+                    {% for interaction in interactions %}
+                    <small class="text-muted" id="interactionProgress{{ interaction.id }}">
+                        <i class="fas fa-circle text-secondary me-1"></i>
+                        Response {{ loop.index }}: Pending
+                    </small><br>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Digital Resources -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-folder-open me-2"></i>
+                        Digital Resources
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if resources %}
+                    {% for resource in resources %}
+                    <div class="resource-item rounded p-2 mb-2" onclick="openResource('{{ resource.file_path }}', '{{ resource.resource_type }}')">
+                        <div class="d-flex align-items-center">
+                            {% if resource.resource_type == 'lab_result' %}
+                            <i class="fas fa-vials text-primary me-2"></i>
+                            {% elif resource.resource_type == 'medical_report' %}
+                            <i class="fas fa-file-medical text-danger me-2"></i>
+                            {% elif resource.resource_type == 'infographic' %}
+                            <i class="fas fa-image text-success me-2"></i>
+                            {% else %}
+                            <i class="fas fa-file-alt text-secondary me-2"></i>
+                            {% endif %}
+                            <div>
+                                <small class="fw-bold">{{ resource.title }}</small><br>
+                                <small class="text-muted">{{ resource.resource_type|title }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-muted small">No digital resources available for this station.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Station Actions -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-secondary" onclick="pauseStation()">
+                            <i class="fas fa-pause me-2"></i>Pause Station
+                        </button>
+                        <button class="btn btn-primary" onclick="completeStation()">
+                            <i class="fas fa-check me-2"></i>Complete Station
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resource Modal -->
+<div class="modal fade" id="resourceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="resourceModalTitle">Resource</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="resourceModalBody">
+                <!-- Resource content will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let stationTime = {{ station.duration_minutes }} * 60; // Convert to seconds
+let timerInterval;
+let completedItems = 0;
+let totalItems = {{ videos|length + interactions|length }};
+
+// Start timer on page load
+document.addEventListener('DOMContentLoaded', function() {
+    startTimer();
+    setupVideoTracking();
+});
+
+function startTimer() {
+    timerInterval = setInterval(function() {
+        stationTime--;
+        let minutes = Math.floor(stationTime / 60);
+        let seconds = stationTime % 60;
+        document.getElementById('stationTimer').textContent = 
+            minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+        
+        if (stationTime <= 0) {
+            clearInterval(timerInterval);
+            completeStation();
+        }
+    }, 1000);
+}
+
+function setupVideoTracking() {
+    {% for video in videos %}
+    document.getElementById('video{{ video.id }}').addEventListener('ended', function() {
+        updateProgress('video{{ video.id }}', 'video');
+    });
+    {% endfor %}
+}
+
+function updateProgress(elementId, type) {
+    const progressElement = document.getElementById(elementId + 'Progress');
+    progressElement.innerHTML = `
+        <i class="fas fa-check-circle text-success me-1"></i>
+        ${progressElement.textContent.replace('Pending', 'Complete')}
+    `;
+    
+    completedItems++;
+    updateProgressBar();
+}
+
+function updateProgressBar() {
+    const percentage = Math.round((completedItems / totalItems) * 100);
+    const progressBar = document.getElementById('progressBar');
+    progressBar.style.width = percentage + '%';
+    progressBar.textContent = percentage + '%';
+}
+
+function submitInteraction(interactionId, interactionType) {
+    let responseData = '';
+    
+    if (interactionType === 'text_response') {
+        responseData = document.getElementById('textResponse' + interactionId).value;
+    } else if (interactionType === 'multiple_choice') {
+        const selected = document.querySelector('input[name="mcq' + interactionId + '"]:checked');
+        if (selected) {
+            responseData = selected.value;
+        }
+    } else if (interactionType === 'video_response' || interactionType === 'audio_response') {
+        responseData = 'Media recorded'; // Placeholder
+    }
+    
+    if (!responseData) {
+        alert('Please provide a response before submitting.');
+        return;
+    }
+    
+    // Submit response via AJAX
+    fetch('/submit_response', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            station_attempt_id: {{ station_attempt.id }},
+            interaction_id: interactionId,
+            response_data: responseData,
+            response_time: {{ station.duration_minutes * 60 }} - stationTime
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            updateProgress('interaction' + interactionId, 'interaction');
+            // Disable the interaction area
+            document.getElementById('interaction' + interactionId).style.opacity = '0.6';
+            document.getElementById('interaction' + interactionId).style.pointerEvents = 'none';
+        }
+    });
+}
+
+function openResource(filePath, resourceType) {
+    const modal = new bootstrap.Modal(document.getElementById('resourceModal'));
+    const title = document.getElementById('resourceModalTitle');
+    const body = document.getElementById('resourceModalBody');
+    
+    if (resourceType === 'lab_result') {
+        title.textContent = 'Laboratory Results';
+        body.innerHTML = `
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr><th>Test</th><th>Result</th><th>Normal Range</th><th>Unit</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Hemoglobin</td><td>12.5</td><td>12.0-15.5</td><td>g/dL</td></tr>
+                        <tr><td>WBC Count</td><td>8.2</td><td>4.5-11.0</td><td>×10³/μL</td></tr>
+                        <tr><td>Platelets</td><td>250</td><td>150-450</td><td>×10³/μL</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        `;
+    } else if (resourceType === 'medical_report') {
+        title.textContent = 'Medical Report';
+        body.innerHTML = `
+            <div class="alert alert-info">
+                <strong>Chest X-Ray Report:</strong><br>
+                No acute cardiopulmonary abnormality. Lungs are clear. Heart size is normal.
+            </div>
+        `;
+    } else if (resourceType === 'infographic') {
+        title.textContent = 'Clinical Protocol';
+        body.innerHTML = `
+            <img src="https://via.placeholder.com/600x400/667eea/ffffff?text=Clinical+Protocol+Infographic" 
+                 class="img-fluid" alt="Clinical Protocol">
+        `;
+    } else {
+        title.textContent = 'Reference Document';
+        body.innerHTML = `
+            <div class="alert alert-secondary">
+                <strong>Reference Document:</strong><br>
+                This document contains clinical guidelines and protocols for the current scenario.
+            </div>
+        `;
+    }
+    
+    modal.show();
+}
+
+function pauseStation() {
+    if (confirm('Are you sure you want to pause? The timer will continue running.')) {
+        alert('Station paused. Click OK to resume.');
+    }
+}
+
+function completeStation() {
+    if (confirm('Are you sure you want to complete this station?')) {
+        window.location.href = "{{ url_for('complete_station', station_attempt_id=station_attempt.id) }}";
+    }
+}
+</script>
+{% endblock %}

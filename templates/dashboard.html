@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - vOSCE Platform{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="fas fa-tachometer-alt me-2"></i>
+        Examination Dashboard
+    </h2>
+    <div class="text-muted">
+        <i class="fas fa-user-circle me-1"></i>
+        Welcome, {{ current_user.full_name }}
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="mb-0">{{ exams|length }}</h4>
+                        <small>Available Exams</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-clipboard-list fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="mb-0">{{ current_user.exam_attempts|length }}</h4>
+                        <small>Completed Exams</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="mb-0">30</h4>
+                        <small>Avg. Minutes</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-clock fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="mb-0">85%</h4>
+                        <small>Proficiency</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-line fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h3 class="mb-3">
+    <i class="fas fa-book-medical me-2"></i>
+    Available Examinations
+</h3>
+
+<div class="row">
+    {% for exam in exams %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100 station-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title">{{ exam.title }}</h5>
+                    <span class="badge bg-success">Active</span>
+                </div>
+                <p class="card-text text-muted">{{ exam.description }}</p>
+                
+                <div class="mb-3">
+                    <small class="text-muted">
+                        <i class="fas fa-clock me-1"></i>Duration: {{ exam.duration_minutes }} minutes
+                    </small>
+                </div>
+                
+                <div class="mb-3">
+                    <small class="text-muted">
+                        <i class="fas fa-layer-group me-1"></i>
+                        {{ exam.stations|length }} Stations
+                    </small>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('exam_detail', exam_id=exam.id) }}" class="btn btn-outline-primary">
+                        <i class="fas fa-info-circle me-2"></i>View Details
+                    </a>
+                    <a href="{{ url_for('start_exam', exam_id=exam.id) }}" class="btn btn-primary">
+                        <i class="fas fa-play me-2"></i>Start Examination
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle me-2"></i>
+            No examinations are currently available. Please check back later.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>
+                    Recent Examination History
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Examination</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Score</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for attempt in current_user.exam_attempts %}
+                            <tr>
+                                <td>{{ attempt.exam.title }}</td>
+                                <td>{{ attempt.started_at.strftime('%b %d, %Y') }}</td>
+                                <td>
+                                    {% if attempt.status == 'completed' %}
+                                    <span class="badge bg-success">Completed</span>
+                                    {% elif attempt.status == 'in_progress' %}
+                                    <span class="badge bg-warning">In Progress</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Expired</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if attempt.total_score %}
+                                    {{ "%.1f"|format(attempt.total_score) }}/{{ "%.1f"|format(attempt.max_possible_score) }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if attempt.status == 'completed' %}
+                                    <a href="{{ url_for('exam_results', attempt_id=attempt.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-chart-bar me-1"></i>Results
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No examination attempts yet</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

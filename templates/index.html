@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome to vOSCE Medical Examination Platform{% endblock %}
+
+{% block content %}
+<div class="text-center mb-5">
+    <h1 class="display-4 fw-bold text-primary mb-4">
+        <i class="fas fa-stethoscope me-3"></i>
+        vOSCE Medical Examination Platform
+    </h1>
+    <p class="lead text-muted">
+        Advanced Virtual Objective Structured Clinical Examination System
+    </p>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card h-100 text-center">
+            <div class="card-body">
+                <div class="mb-3">
+                    <i class="fas fa-user-md fa-3x text-primary"></i>
+                </div>
+                <h5 class="card-title">For Medical Students</h5>
+                <p class="card-text">
+                    Practice clinical skills in realistic simulated environments with comprehensive feedback and performance tracking.
+                </p>
+                <a href="{{ url_for('login') }}" class="btn btn-primary">Student Login</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card h-100 text-center">
+            <div class="card-body">
+                <div class="mb-3">
+                    <i class="fas fa-clipboard-check fa-3x text-success"></i>
+                </div>
+                <h5 class="card-title">Interactive Stations</h5>
+                <p class="card-text">
+                    15-minute clinical stations with video simulations, digital resources, and multiple response formats.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card h-100 text-center">
+            <div class="card-body">
+                <div class="mb-3">
+                    <i class="fas fa-chart-line fa-3x text-warning"></i>
+                </div>
+                <h5 class="card-title">Performance Analytics</h5>
+                <p class="card-text">
+                    Detailed evaluation reports with PEP scoring, response time analysis, and clinical proficiency indicators.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="bg-light rounded-3 p-4">
+            <h3 class="text-center mb-4">Platform Features</h3>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Video-based patient interactions</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Digital medical resources</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Multiple response formats</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Real-time performance tracking</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Automated PEP scoring</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Comprehensive evaluation reports</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Clinical protocol integration</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Secure user authentication</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center mt-5">
+    {% if not current_user.is_authenticated %}
+    <div class="btn-group" role="group">
+        <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-lg me-3">
+            <i class="fas fa-user-plus me-2"></i>Register Now
+        </a>
+        <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-sign-in-alt me-2"></i>Login
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
